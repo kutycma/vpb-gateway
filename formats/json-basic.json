@@ -1,0 +1,12 @@
+{
+  "note": "JSON đơn giản, xác thực bằng API key trong header. Đặt API key của web khách bằng --secret-stdin.",
+  "content_type": "json",
+  "headers": { "X-Api-Key": "{{secret}}" },
+  "body": {
+    "order_id": "{{order_id}}",
+    "amount": "{{amount|int}}",
+    "content": "{{content}}",
+    "transaction_id": "{{uid}}",
+    "paid_at": "{{bank_time|date:%Y-%m-%d %H:%M:%S}}"
+  }
+}

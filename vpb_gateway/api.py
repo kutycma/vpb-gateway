@@ -29,8 +29,12 @@ def _create_route(db, values):
     values['api_key_hash']=token_hash(key)
     validate_route(values,db.rows('SELECT * FROM routes'))
     webhook_url(values['webhook_url'], getattr(db, 'webhook_allow_insecure', ()))
-    keys=('name','prefix','webhook_url','secret','id_pattern','enabled','api_key_hash','patterns_json')
-    db.execute(f"INSERT INTO routes({','.join(keys)}) VALUES(?,?,?,?,?,?,?,?)",tuple(db.encrypt_secret(values['name'], values[k]) if k=='secret' else values[k] for k in keys))
+    if values.get('template_json'):
+        from .formats import parse_template
+        values['template_json']=parse_template(values['template_json'])
+    values.setdefault('template_json',None)
+    keys=('name','prefix','webhook_url','secret','id_pattern','enabled','api_key_hash','patterns_json','template_json')
+    db.execute(f"INSERT INTO routes({','.join(keys)}) VALUES({','.join('?'*len(keys))})",tuple(db.encrypt_secret(values['name'], values[k]) if k=='secret' else values[k] for k in keys))
     return {'name':values['name'],'secret':values['secret'],'api_key':key}
 
 def app_for(service, lifespan=None):

@@ -42,6 +42,9 @@ class DB:
             columns = {r[1] for r in self.conn.execute('PRAGMA table_info(routes)')}
             if 'patterns_json' not in columns:
                 self.conn.execute('ALTER TABLE routes ADD COLUMN patterns_json TEXT')
+            if 'template_json' not in columns:
+                # Mẫu định dạng webhook riêng của tuyến (formats.py); NULL = định dạng chuẩn.
+                self.conn.execute('ALTER TABLE routes ADD COLUMN template_json TEXT')
             self.conn.execute("UPDATE meta SET value='2' WHERE key='schema_version' AND CAST(value AS INTEGER)<2")
 
     def rows(self, sql, params=()):

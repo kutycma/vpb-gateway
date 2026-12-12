@@ -1,0 +1,12 @@
+{
+  "note": "Gửi dạng form (giống form HTML/PHP $_POST), xác thực Bearer; web trả {\"success\": true} mới tính là nhận.",
+  "content_type": "form",
+  "headers": { "Authorization": "Bearer {{secret}}" },
+  "body": {
+    "invoice": "{{code}}",
+    "money": "{{amount}}",
+    "note": "{{content}}",
+    "time": "{{bank_time|date:unix}}"
+  },
+  "success": { "path": "success", "equals": true }
+}

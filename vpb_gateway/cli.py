@@ -13,6 +13,7 @@ from .router import token_hash,validate_route
 from .ingest import ingest
 from .parser import parse_line
 from .security import webhook_url
+from .formats import TemplateError
 
 def parser():
     p=argparse.ArgumentParser(description='VPBank notification gateway')
@@ -23,13 +24,62 @@ def parser():
     r=sub.add_parser('routes'); rs=r.add_subparsers(dest='action',required=True)
     for name in ('add','update'):
         x=rs.add_parser(name); x.add_argument('--name',required=True); x.add_argument('--prefix'); x.add_argument('--pattern',action='append'); x.add_argument('--webhook',required=name=='add'); x.add_argument('--id-pattern')
+        x.add_argument('--template',help='File mẫu định dạng webhook (docs/TEMPLATES.md)')
+        x.add_argument('--secret-stdin',action='store_true',help='Đọc secret/API key của web khách từ stdin thay vì tự sinh')
+        if name=='update': x.add_argument('--no-template',action='store_true',help='Quay về định dạng chuẩn')
     rs.add_parser('list')
+    pv=rs.add_parser('preview'); pv.add_argument('name'); pv.add_argument('--content'); pv.add_argument('--amount',type=int,default=10000)
+    pv.add_argument('--send',action='store_true',help='Gửi thật một giao dịch mô phỏng tới webhook (mẫu phải bật allow_simulation)')
     for name in ('enable','disable','delete'):
         rs.add_parser(name).add_argument('name')
     t=sub.add_parser('tokens'); t.add_argument('kind',choices=['admin','unmatched'])
     d=sub.add_parser('deliveries'); d.add_argument('action',choices=['list','redeliver']); d.add_argument('id',nargs='?',type=int)
     s=sub.add_parser('simulate'); s.add_argument('--content',required=True); s.add_argument('--amount',required=True,type=int)
     return p
+
+def read_template(path):
+    from .formats import parse_template
+    with open(path,encoding='utf-8') as f: return parse_template(f.read())
+
+def read_secret():
+    value=sys.stdin.readline().strip()
+    if not value: raise ValueError('Empty secret')
+    return value
+
+def sample_payload(route,content,amount,simulated):
+    from .ingest import transaction_payload
+    order='123'
+    code=route['prefix']+order
+    tx=dict(id=0,txn_uid='preview',code=code,order_id=order,codes_json=json.dumps([code]),amount=amount,currency='VND',direction='in',
+            content=content or code+' thanh toan',account='XXXXXX6789',bank_time=datetime.now(timezone(timedelta(hours=7))).replace(microsecond=0).isoformat(),
+            raw='VPB:preview',created_at=datetime.now(timezone.utc).isoformat().replace('+00:00','Z'))
+    return dict(event_id='evt_preview',type='transaction.matched',route=route['name'],simulated=simulated,transaction=transaction_payload(tx))
+
+def preview(db,a,c):
+    """In request sẽ gửi cho tuyến (không gửi). Secret được che."""
+    from . import formats
+    from .webhook import signature
+    rows=db.rows('SELECT * FROM routes WHERE name=?',(a.name,))
+    if not rows: raise ValueError('Route not found')
+    r=rows[0]; stamp=str(int(datetime.now(timezone.utc).timestamp()))
+    payload=sample_payload(r,a.content,a.amount,False)
+    if r.get('template_json'):
+        body,headers,query,ctype=formats.render(r['template_json'],payload,r['secret'],stamp)
+    else:
+        body=json.dumps(payload,ensure_ascii=False,separators=(',',':')).encode(); query={}; ctype='application/json'
+        headers={'X-VPG-Event-Id':payload['event_id'],'X-VPG-Timestamp':stamp,'X-VPG-Signature':signature(r['secret'],stamp,body)}
+    masked=lambda s: s.replace(r['secret'],'***SECRET***') if r['secret'] else s
+    lines=[f"POST {r['webhook_url']}"+('?'+'&'.join(f'{k}={v}' for k,v in query.items()) if query else ''),f'Content-Type: {ctype}']
+    lines+=[f'{k}: {masked(v)}' for k,v in headers.items()]
+    text=body.decode()
+    if ctype=='application/json':
+        text=json.dumps(json.loads(text),ensure_ascii=False,indent=2)
+    lines+=['',masked(text)]
+    if a.send:
+        from .ingest import ingest
+        ingest(db,{str(uuid.uuid4()):[f"VPB:{datetime.now(timezone(timedelta(hours=7))).strftime('%d/%m/%Y %H:%M')}|SIMULATED|{a.amount}VND|0VND|{a.content or r['prefix']+'123'}"]},c,simulated=True)
+        lines+=['','Đã xếp một giao dịch mô phỏng; xem kết quả: vpbgw deliveries list']
+    return '\n'.join(lines)
 
 async def execute(a,c):
     s=Service(c)
@@ -98,7 +148,12 @@ async def execute(a,c):
                 r=dict(name=a.name,prefix=a.prefix,webhook_url=a.webhook)
                 if a.id_pattern: r['id_pattern']=a.id_pattern
                 if a.pattern: r['patterns']=[dict(zip(('prefix','id_pattern'),p.split(':',1))) for p in a.pattern]
+                if a.template: r['template_json']=read_template(a.template)
+                if a.secret_stdin: r['secret']=read_secret()
                 print(json.dumps(create_route(db,r)))
+            elif a.action=='preview':
+                print(preview(db,a,c))
+                if a.send: await s.outbox.tick()
             elif a.action=='update':
                 r=db.rows('SELECT * FROM routes WHERE name=?',(a.name,))[0]
                 for field,value in [('prefix',a.prefix),('webhook_url',a.webhook),('id_pattern',a.id_pattern)]:
@@ -108,6 +163,10 @@ async def execute(a,c):
                 validate_route(r,db.rows('SELECT * FROM routes'))
                 webhook_url(r['webhook_url'], db.webhook_allow_insecure)
                 db.execute('UPDATE routes SET prefix=?,webhook_url=?,id_pattern=?,patterns_json=? WHERE name=?',(r['prefix'],r['webhook_url'],r['id_pattern'],r['patterns_json'],a.name))
+                if a.template or a.no_template:
+                    db.execute('UPDATE routes SET template_json=? WHERE name=?',(None if a.no_template else read_template(a.template),a.name))
+                if a.secret_stdin:
+                    db.execute('UPDATE routes SET secret=? WHERE name=?',(db.encrypt_secret(a.name,read_secret()),a.name))
             elif a.action=='delete': db.execute('DELETE FROM routes WHERE name=?',(a.name,))
             else: db.execute('UPDATE routes SET enabled=? WHERE name=?',(int(a.action=='enable'),a.name))
         elif a.command=='deliveries':
@@ -129,6 +188,8 @@ def main():
             import uvicorn
             s=Service(c); uvicorn.run(app_for(s,s.lifespan),host=c['server']['host'],port=c['server']['port'],access_log=False)
         else: asyncio.run(execute(a,c))
+    except TemplateError as e:
+        print('Template error: '+str(e),file=sys.stderr); sys.exit(1)
     except Exception as e:
         print('Operation failed: '+type(e).__name__+'. Check configuration and run doctor.',file=sys.stderr); sys.exit(1)
 

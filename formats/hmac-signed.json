@@ -1,0 +1,18 @@
+{
+  "note": "JSON lồng nhau, ký HMAC-SHA256 base64 của nội dung (không kèm thời gian) vào header X-Signature.",
+  "content_type": "json",
+  "body": {
+    "event": "payment.received",
+    "data": {
+      "reference": "{{code}}",
+      "orderId": "{{order_id|int}}",
+      "amount": "{{amount}}",
+      "currency": "{{currency}}",
+      "description": "{{content}}",
+      "bankTime": "{{bank_time}}",
+      "test": "{{simulated}}"
+    }
+  },
+  "sign": { "header": "X-Signature", "algorithm": "sha256", "encoding": "base64", "message": "{{body}}" },
+  "allow_simulation": true
+}

@@ -1,0 +1,11 @@
+{
+  "note": "Web cũ chỉ nhận token trên URL (?token=...) và mã đơn chữ hoa.",
+  "content_type": "form",
+  "query": { "token": "{{secret}}" },
+  "body": {
+    "ma_don": "{{code|upper}}",
+    "so_tien": "{{amount}}",
+    "noi_dung": "{{content}}"
+  },
+  "success": { "path": "status", "equals": ["ok", "OK", 1] }
+}
