@@ -17,7 +17,8 @@ Mã nguồn VPBank Gateway miễn phí cho mọi người tự cài. Nếu bạn
 
 ### 2. Nối với website / phần mềm bán hàng
 
-- Viết hoặc sửa endpoint nhận webhook (PHP, Laravel, Node.js, Go, Python…), kiểm chữ ký, tự xác nhận đơn.
+- **Web đã có sẵn đầu nhận thanh toán (của cổng cũ hoặc tự viết)? Không cần sửa code.** Bạn gửi tài liệu API hoặc một request mẫu web đang nhận, mình cấu hình gateway gửi đúng định dạng đó: tên trường, dạng JSON hay form, API key, Bearer, chữ ký riêng. Không cần xem mã nguồn web của bạn.
+- Chưa có đầu nhận thì viết mới (PHP, Laravel, Node.js, Go, Python…), kiểm chữ ký, tự xác nhận đơn.
 - Hỗ trợ WordPress/WooCommerce, WHMCS và website tự viết; nền tảng khác báo trước để đánh giá.
 - Thêm API đối soát và xử lý giao dịch khách chuyển sai nội dung.
 

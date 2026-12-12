@@ -47,7 +47,7 @@ case "${ID:-}${ID_LIKE:-}" in *ubuntu*|*debian*) ;; *) die "Chỉ hỗ trợ Ubu
 say "1/7 Cài gói hệ thống"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
-apt-get install -y -qq git curl ca-certificates sqlite3 >/dev/null
+apt-get install -y -qq git curl ca-certificates sqlite3 python3 python3-venv >/dev/null
 
 say "2/7 Chọn Python 3.11+"
 PY=""
