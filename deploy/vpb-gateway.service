@@ -6,6 +6,7 @@ Wants=network-online.target
 User=vpbgw
 Group=vpbgw
 Environment=VPG_CONFIG=/etc/vpb-gateway/config.toml
+EnvironmentFile=-/etc/vpb-gateway/firebase.env
 ExecStart=/opt/vpb-gateway/.venv/bin/vpb-gateway run
 Restart=always
 RestartSec=5

@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VPBank Gateway: tự xác nhận chuyển khoản, mã nguồn mở, tự cài trên VPS</title>
+<meta name="description" content="Phần mềm mã nguồn mở biến thông báo biến động số dư VPBank thành webhook cho website bán hàng. Miễn phí tự cài, có dịch vụ cài đặt và bảo trì.">
+<style>
+  :root { --bg:#f7f8fa; --card:#fff; --text:#1d2330; --muted:#5b6475; --brand:#0a8f4d; --brand-dark:#07703c; --line:#e3e6ec; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; color:var(--text); background:var(--bg); line-height:1.6; }
+  .wrap { max-width:1040px; margin:0 auto; padding:0 20px; }
+  header { background:linear-gradient(135deg,#0a8f4d,#0b5f8f); color:#fff; padding:64px 0 56px; }
+  header h1 { font-size:clamp(28px,5vw,44px); line-height:1.2; margin:0 0 16px; }
+  header p { font-size:18px; max-width:680px; margin:0 0 28px; opacity:.95; }
+  .btns { display:flex; gap:12px; flex-wrap:wrap; }
+  .btn { display:inline-block; padding:12px 22px; border-radius:10px; font-weight:600; text-decoration:none; }
+  .btn-main { background:#fff; color:var(--brand-dark); }
+  .btn-ghost { border:2px solid rgba(255,255,255,.8); color:#fff; }
+  section { padding:52px 0; }
+  h2 { font-size:28px; margin:0 0 8px; }
+  .sub { color:var(--muted); margin:0 0 28px; }
+  .grid { display:grid; gap:18px; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:22px; }
+  .card h3 { margin:0 0 8px; font-size:18px; }
+  .card p, .card li { color:var(--muted); margin:0; }
+  .card ul { padding-left:18px; margin:0; }
+  .flow { font-family:ui-monospace,Consolas,monospace; background:#0f1722; color:#d7e3f4; border-radius:14px; padding:20px; overflow-x:auto; font-size:14px; white-space:pre; }
+  .steps { counter-reset:s; list-style:none; padding:0; margin:0; display:grid; gap:14px; }
+  .steps li { counter-increment:s; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 16px 16px 60px; position:relative; }
+  .steps li::before { content:counter(s); position:absolute; left:16px; top:14px; width:30px; height:30px; border-radius:50%; background:var(--brand); color:#fff; display:grid; place-items:center; font-weight:700; }
+  .cta { background:var(--card); border:2px solid var(--brand); border-radius:16px; padding:32px; text-align:center; }
+  .cta .phone { font-size:30px; font-weight:800; color:var(--brand-dark); margin:8px 0 18px; }
+  .cta .btn-main { background:var(--brand); color:#fff; }
+  .note { font-size:14px; color:var(--muted); background:#fff8e6; border:1px solid #f1dfae; border-radius:12px; padding:16px 18px; }
+  footer { padding:28px 0 40px; color:var(--muted); font-size:14px; text-align:center; }
+  a { color:var(--brand-dark); }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Khách chuyển khoản VPBank: đơn hàng tự xác nhận</h1>
+    <p>VPBank Gateway là phần mềm <strong>mã nguồn mở</strong>, cài trên VPS của bạn. Mỗi giao dịch có nội dung như <code>DH123</code> được gửi ngay tới website dưới dạng webhook có chữ ký. Không phí theo giao dịch, không qua máy chủ trung gian.</p>
+    <div class="btns">
+      <a class="btn btn-main" href="https://zalo.me/0848892333">Nhờ cài đặt giúp (Zalo)</a>
+      <a class="btn btn-ghost" href="https://github.com/kutycma/vpb-gateway">Mã nguồn trên GitHub</a>
+    </div>
+  </div>
+</header>
+
+<section>
+  <div class="wrap">
+    <h2>Hoạt động thế nào?</h2>
+    <p class="sub">Dùng tính năng Chia sẻ biến động số dư có sẵn trong VPBank NEO. Không cần mật khẩu ngân hàng.</p>
+    <div class="flow">VPBank NEO ──(thông báo đẩy)──► VPBank Gateway trên VPS của bạn
+                                   │ đọc nội dung "DH123", chống trùng, lưu lại
+                                   ▼
+                     Webhook có chữ ký ──► Website xác nhận đơn 123</div>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="wrap">
+    <h2>Tính năng</h2>
+    <p class="sub">Đủ cho shop online, website nạp tiền, phần mềm bán bản quyền.</p>
+    <div class="grid">
+      <div class="card"><h3>Webhook có chữ ký</h3><p>HMAC-SHA256 kèm thời gian, website kiểm được giao dịch thật.</p></div>
+      <div class="card"><h3>Nhiều website, nhiều mã</h3><p>Mỗi tiền tố (DH, NAP…) một tuyến, một khóa riêng.</p></div>
+      <div class="card"><h3>Không mất giao dịch</h3><p>Chống trùng, tự gửi lại khi website lỗi, API đối soát.</p></div>
+      <div class="card"><h3>Báo qua Telegram</h3><p>Nhận tin ngay khi có tiền vào hoặc giao dịch không khớp mã.</p></div>
+      <div class="card"><h3>Dữ liệu của bạn</h3><p>Mọi thứ nằm trên VPS của bạn, không gửi cho bên thứ ba.</p></div>
+      <div class="card"><h3>Miễn phí, mã mở</h3><p>Giấy phép GPL-3.0: tự cài, tự sửa, không giới hạn giao dịch.</p></div>
+    </div>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="wrap">
+    <h2>Dịch vụ cài đặt và bảo trì</h2>
+    <p class="sub">Biết Linux thì tự cài theo hướng dẫn trên GitHub. Không có thời gian thì để mình làm.</p>
+    <div class="grid">
+      <div class="card"><h3>Cài đặt trọn gói</h3><ul><li>Chọn và chuẩn bị VPS</li><li>Cài gateway, bảo mật máy chủ</li><li>Thử giao dịch thật, bàn giao</li></ul></div>
+      <div class="card"><h3>Nối website</h3><ul><li>Viết endpoint nhận webhook</li><li>WordPress/WooCommerce, WHMCS, web tự viết</li><li>Tự xác nhận đơn, đối soát</li></ul></div>
+      <div class="card"><h3>Bảo trì hằng tháng</h3><ul><li>Theo dõi, cảnh báo sự cố</li><li>Cập nhật khi ngân hàng thay đổi</li><li>Sao lưu, hỗ trợ qua Zalo</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="wrap">
+    <h2>Quy trình</h2>
+    <p class="sub">Thường xong trong ngày.</p>
+    <ol class="steps">
+      <li>Nhắn Zalo: bạn bán gì, website dùng nền tảng nào, đã có VPS chưa.</li>
+      <li>Nhận báo giá và thời gian làm.</li>
+      <li>Cấp quyền VPS tạm thời; mình cài đặt và nối website từ xa.</li>
+      <li>Thử giao dịch thật, bàn giao; bạn đổi lại mật khẩu VPS.</li>
+    </ol>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="wrap">
+    <div class="cta">
+      <h2>Liên hệ báo giá</h2>
+      <div>NK Quang · Zalo</div>
+      <div class="phone">0848892333</div>
+      <a class="btn btn-main" href="https://zalo.me/0848892333">Nhắn Zalo ngay</a>
+    </div>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="wrap">
+    <p class="note"><strong>Cam kết:</strong> không bao giờ hỏi mật khẩu đăng nhập ngân hàng, OTP hay Smart OTP; PIN chia sẻ biến động do bạn tự nhập. <strong>Lưu ý:</strong> VPBank Gateway là dự án cá nhân, không phải sản phẩm của VPBank, dùng giao diện không chính thức của ứng dụng nên ngân hàng có thể thay đổi hoặc chặn bất cứ lúc nào. Website luôn phải đối chiếu số tiền và mã đơn trước khi giao hàng.</p>
+  </div>
+</section>
+
+<footer>
+  VPBank Gateway · Mã nguồn mở GPL-3.0 · <a href="https://github.com/kutycma/vpb-gateway">github.com/kutycma/vpb-gateway</a>
+</footer>
+</body>
+</html>

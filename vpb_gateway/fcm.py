@@ -143,6 +143,10 @@ def make_client(state, callback, *, allow_registration=False):
         log.info('FCM credentials updated token_sha256=%s',fingerprint)
         # Runtime start() never registers. Registration CLI alone may create tokens.
         state.save(fcm=creds)
+    names=('VPG_FIREBASE_PROJECT_ID','VPG_FIREBASE_APP_ID','VPG_FIREBASE_API_KEY','VPG_FIREBASE_SENDER_ID')
+    missing=[n for n in names if not os.environ.get(n)]
+    if missing:
+        raise RuntimeError('Missing Firebase settings: '+', '.join(missing)+' (fill /etc/vpb-gateway/firebase.env)')
     return ObservedClient(callback,FcmRegisterConfig(project_id=os.environ['VPG_FIREBASE_PROJECT_ID'],app_id=os.environ['VPG_FIREBASE_APP_ID'],api_key=os.environ['VPG_FIREBASE_API_KEY'],messaging_sender_id=os.environ['VPG_FIREBASE_SENDER_ID']),credentials=state.data.get('fcm'),received_persistent_ids=state.data.get('fcm_persistent_ids',[]),credentials_updated_callback=updated)
 
 class Listener:

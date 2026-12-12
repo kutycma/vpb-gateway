@@ -12,8 +12,19 @@ python3 -m venv /opt/vpb-gateway/.venv
 /opt/vpb-gateway/.venv/bin/pip install --no-build-isolation --require-hashes -r requirements.lock
 /opt/vpb-gateway/.venv/bin/pip install --no-deps --no-build-isolation .
 test -e /etc/vpb-gateway/config.toml || install -m 0640 -o root -g vpbgw deploy/config.example.toml /etc/vpb-gateway/config.toml
+test -e /etc/vpb-gateway/firebase.env || install -m 0640 -o root -g vpbgw deploy/firebase.env.example /etc/vpb-gateway/firebase.env
+install -m 0755 deploy/vpbgw /usr/local/bin/vpbgw
 install -m 0644 deploy/vpb-gateway.service deploy/vpb-gateway-backup.service deploy/vpb-gateway-backup.timer deploy/vpb-gateway-prune.service deploy/vpb-gateway-prune.timer /etc/systemd/system/
 install -m 0755 deploy/backup.sh /opt/vpb-gateway/backup.sh
 systemctl daemon-reload
 systemctl enable --now vpb-gateway-backup.timer vpb-gateway-prune.timer
-echo 'Tiếp theo: doctor, register, rồi systemctl enable --now vpb-gateway'
+cat <<'MSG'
+Đã cài xong phần mềm. Các bước tiếp theo:
+  1. sudo nano /etc/vpb-gateway/firebase.env   (điền 4 biến Firebase)
+  2. sudo nano /etc/vpb-gateway/config.toml    (tuỳ chọn: Telegram, số tài khoản)
+  3. sudo -u vpbgw vpbgw doctor
+  4. sudo -u vpbgw vpbgw register --key KEY_CHIA_SE_BIEN_DONG
+  5. sudo -u vpbgw vpbgw routes add --name shop --prefix DH --webhook https://ten-mien-cua-ban/webhook
+  6. sudo systemctl enable --now vpb-gateway
+Hướng dẫn đầy đủ: README.md
+MSG

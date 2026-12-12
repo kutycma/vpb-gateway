@@ -1,0 +1,9 @@
+#!/bin/sh
+# Lệnh tắt: nạp cấu hình + biến Firebase rồi chạy vpb-gateway.
+# Dùng: sudo -u vpbgw vpbgw doctor
+set -eu
+if [ -r /etc/vpb-gateway/firebase.env ]; then
+    set -a; . /etc/vpb-gateway/firebase.env; set +a
+fi
+export VPG_CONFIG="${VPG_CONFIG:-/etc/vpb-gateway/config.toml}"
+exec /opt/vpb-gateway/.venv/bin/vpb-gateway "$@"
